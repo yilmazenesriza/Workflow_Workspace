@@ -15,12 +15,37 @@ The backend is Java and Spring Boot. The frontend is React. Authentication is JW
 - Write notes that are not tied to a skill, task, or application.
 - Search across the workspace and see open work on the dashboard.
 
-## Run it locally
+## Run with Docker (one command)
 
-PostgreSQL is published on port 5433 so it does not collide with a Postgres instance already listening on 5432:
+Builds Postgres, the Spring Boot API, and the React UI, then serves everything on port 80:
 
 ```powershell
-docker compose up -d
+docker compose up --build
+```
+
+Open http://localhost
+
+Optional environment variables (create a `.env` next to `docker-compose.yml` if you want):
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `WEB_PORT` | `80` | Host port for the UI |
+| `DATABASE_PASSWORD` | `workflow` | Postgres password |
+| `JWT_SECRET` | built-in demo secret | Must be at least 32 characters |
+| `CORS_ORIGINS` | `http://localhost,http://localhost:80` | Allowed browser origins |
+
+Stop and remove containers:
+
+```powershell
+docker compose down
+```
+
+## Run it locally (dev)
+
+Postgres only on port 5433 (avoids colliding with a local Postgres on 5432):
+
+```powershell
+docker compose -f docker-compose.dev.yml up -d
 ```
 
 Backend at http://localhost:8080:
