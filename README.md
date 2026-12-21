@@ -396,23 +396,39 @@ file=<pdf bytes>
 
 ## 10. Screenshots / Demo
 
-No screenshot assets are checked into this repository yet. Suggested captures for a future `docs/screenshots/` folder:
+Captured from a local Docker run with sample account `screenshots@workflow.local` (Demo User). Images live under [`docs/screenshots/`](docs/screenshots/).
 
-- Login / register
-- Dashboard (stats + open tasks / active courses)
-- Skills and Dersler/Kurslar
-- Tasks with status chips
-- Job applications
-- Documents (PDF list)
-- Projects file tree + editor
-- Notes rich editor and paginated results
-- Global search
+### Authentication
 
-After adding images, reference them as:
+| Login | Register |
+| --- | --- |
+| ![Login](docs/screenshots/01-login.png) | ![Register](docs/screenshots/02-register.png) |
 
-```markdown
-![Dashboard](docs/screenshots/dashboard.png)
-```
+### Workspace
+
+![Dashboard](docs/screenshots/03-dashboard.png)
+
+*Overview with skill averages, open tasks, and courses in progress.*
+
+| Skills | Courses |
+| --- | --- |
+| ![Skills](docs/screenshots/04-skills.png) | ![Learning](docs/screenshots/05-learning.png) |
+
+| Tasks (default: Yapılacak) | Job applications |
+| --- | --- |
+| ![Tasks](docs/screenshots/06-tasks.png) | ![Jobs](docs/screenshots/07-jobs.png) |
+
+| Documents (PDF) | Projects + file editor |
+| --- | --- |
+| ![Documents](docs/screenshots/08-documents.png) | ![Projects](docs/screenshots/09-projects.png) |
+
+| Notes (paginated results) | Notes rich editor |
+| --- | --- |
+| ![Notes list](docs/screenshots/10-notes.png) | ![Notes editor](docs/screenshots/11-notes-editor.png) |
+
+![Search](docs/screenshots/12-search.png)
+
+*Cross-workspace search for “Java” returning skills and applications.*
 
 ---
 
@@ -426,7 +442,6 @@ Based on the current codebase (not implemented):
 - **Migrations:** Replace Hibernate `ddl-auto: update` with Flyway/Liquibase for controlled schema changes
 - **Object storage:** Large PDFs and project binaries currently inflate the database; external blob storage would scale better
 - **API docs:** OpenAPI/Swagger is not configured
-- **Screenshots / demo GIF** for the GitHub landing page
 - **Internationalization:** UI strings are Turkish-only
 - **CI:** No GitHub Actions (or similar) workflow is defined in the tree inspected for this README
 
