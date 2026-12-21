@@ -89,7 +89,7 @@ export default function DashboardPage() {
               empty="Takip edilen ders yok."
               renderItem={(item) => (
                 <li key={item.id}>
-                  <Link to="/skills">{item.title}</Link>
+                  <Link to="/learning">{item.title}</Link>
                   <div className="meta">
                     <span>{learningStatus[item.status]}</span>
                     <span>%{item.progress}</span>

@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { RichEditor, plainText, sanitizeHtml, toEditorHtml } from '../components/RichText'
 import { Banner, Empty, ExpandableText, Field, PageHeader, Tabs } from '../components/ui'
 import { formatWhen, includesText } from '../labels'
+
+const PAGE_SIZE = 10
 
 export default function NotesPage() {
   const [notes, setNotes] = useState([])
@@ -10,6 +12,7 @@ export default function NotesPage() {
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [query, setQuery] = useState('')
+  const [page, setPage] = useState(0)
   const [error, setError] = useState('')
   const [panel, setPanel] = useState('results')
 
@@ -22,7 +25,21 @@ export default function NotesPage() {
   }, [])
 
   const selected = notes.find((note) => note.id === selectedId) || null
-  const visible = notes.filter((note) => includesText(query, note.title, plainText(note.content)))
+  const matched = useMemo(
+    () => notes.filter((note) => includesText(query, note.title, plainText(note.content))),
+    [notes, query]
+  )
+  const pageCount = Math.max(1, Math.ceil(matched.length / PAGE_SIZE))
+  const current = Math.min(page, pageCount - 1)
+  const visible = matched.slice(current * PAGE_SIZE, current * PAGE_SIZE + PAGE_SIZE)
+
+  useEffect(() => {
+    setPage(0)
+  }, [query])
+
+  useEffect(() => {
+    if (page > pageCount - 1) setPage(pageCount - 1)
+  }, [page, pageCount])
 
   function openNote(note) {
     setSelectedId(note.id)
@@ -94,16 +111,35 @@ export default function NotesPage() {
             <input className="search" placeholder="Not ara" value={query} onChange={(event) => setQuery(event.target.value)} />
             <button className="btn ghost" type="button" onClick={() => { setSelectedId(null); setTitle(''); setContent(''); setPanel('entry') }}>Yeni not</button>
           </div>
-          {visible.length === 0 ? <Empty>Not yok.</Empty> : visible.map((note) => (
-            <article key={note.id} className="record">
-              <div className="record-body">
-                <strong>{note.title}</strong>
-                <div className="meta"><span>{formatWhen(note.updatedAt)}</span></div>
-                <ExpandableText text={note.content} rich />
-              </div>
-              <button className="btn ghost" type="button" onClick={() => openNote(note)}>Düzenle</button>
-            </article>
-          ))}
+          {matched.length === 0 ? <Empty>Not yok.</Empty> : (
+            <>
+              {visible.map((note) => (
+                <article key={note.id} className="record">
+                  <div className="record-body">
+                    <strong>{note.title}</strong>
+                    <div className="meta"><span>{formatWhen(note.updatedAt)}</span></div>
+                    <ExpandableText text={note.content} rich />
+                  </div>
+                  <button className="btn ghost" type="button" onClick={() => openNote(note)}>Düzenle</button>
+                </article>
+              ))}
+              {matched.length > PAGE_SIZE ? (
+                <nav className="pager notes-pager" aria-label="Not sayfaları">
+                  {Array.from({ length: pageCount }, (_, index) => (
+                    <button
+                      key={index}
+                      type="button"
+                      className={index === current ? 'page-btn active' : 'page-btn'}
+                      aria-current={index === current ? 'page' : undefined}
+                      onClick={() => setPage(index)}
+                    >
+                      {index + 1}
+                    </button>
+                  ))}
+                </nav>
+              ) : null}
+            </>
+          )}
         </div>
       )}
     </section>

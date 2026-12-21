@@ -97,7 +97,7 @@ public class WorkspaceService {
         var learning = learningItemRepository.findByOwnerOrderByUpdatedAtDesc(owner).stream()
                 .filter(item -> matches(q, item.getTitle(), item.getSource(), item.getNotes()))
                 .limit(20)
-                .map(item -> new SearchDtos.Hit("learning", item.getId(), item.getTitle(), snippet(item.getNotes()), "/skills"))
+                .map(item -> new SearchDtos.Hit("learning", item.getId(), item.getTitle(), snippet(item.getNotes()), "/learning"))
                 .toList();
         var tasks = taskRepository.findByOwnerOrderByUpdatedAtDesc(owner).stream()
                 .filter(item -> matches(q, item.getTitle(), item.getDescription()))

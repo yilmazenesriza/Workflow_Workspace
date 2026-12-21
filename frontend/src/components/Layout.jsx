@@ -4,6 +4,7 @@ import { useAuth } from '../auth'
 const links = [
   ['/', 'Genel bakış'],
   ['/skills', 'Beceriler'],
+  ['/learning', 'Dersler/Kurslar'],
   ['/tasks', 'Görevler'],
   ['/jobs', 'Başvurular'],
   ['/documents', 'Belgeler'],

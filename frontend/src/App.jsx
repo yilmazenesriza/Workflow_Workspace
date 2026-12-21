@@ -5,6 +5,7 @@ import Layout from './components/Layout'
 import AuthPages, { ForgotPage, ResetPage } from './pages/AuthPages'
 import DashboardPage from './pages/DashboardPage'
 import SkillsPage from './pages/SkillsPage'
+import LearningPage from './pages/LearningPage'
 import TasksPage from './pages/TasksPage'
 import JobsPage from './pages/JobsPage'
 import DocumentsPage from './pages/DocumentsPage'
@@ -34,6 +35,7 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPage />} />
       <Route path="/" element={<Private><DashboardPage /></Private>} />
       <Route path="/skills" element={<Private><SkillsPage /></Private>} />
+      <Route path="/learning" element={<Private><LearningPage /></Private>} />
       <Route path="/tasks" element={<Private><TasksPage /></Private>} />
       <Route path="/jobs" element={<Private><JobsPage /></Private>} />
       <Route path="/documents" element={<Private><DocumentsPage /></Private>} />

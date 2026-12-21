@@ -81,6 +81,7 @@ p { margin: 0; }
 .split, .workspace, .notes-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .split > .card { display: flex; flex-direction: column; }
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: auto; padding-top: 12px; }
+.notes-pager { margin-top: 4px; padding-top: 4px; }
 .page-btn {
   min-width: 34px;
   height: 34px;
@@ -91,6 +92,7 @@ p { margin: 0; }
   cursor: pointer;
 }
 .page-btn.active { background: var(--accent); color: white; }
+.page-btn:hover:not(.active) { background: #e4d9cb; }
 .workspace { grid-template-columns: 280px 1fr; align-items: start; }
 .notes-layout { grid-template-columns: 280px 1fr; align-items: start; }
 .project-layout { display: grid; grid-template-columns: 280px 260px minmax(0, 1fr); gap: 12px; min-height: 70vh; }
@@ -162,17 +164,24 @@ textarea { resize: vertical; }
   background: #fffdf8;
 }
 .record-body { display: grid; gap: 8px; min-width: 0; }
-.record-body strong { display: block; font-size: 1.05rem; line-height: 1.3; }
-.record-body p { white-space: pre-wrap; color: #3f3832; }
+/* Only the record title — not <strong> inside rich note HTML. */
+.record-body > strong { display: block; font-size: 1.05rem; line-height: 1.3; }
 .expandable { display: grid; gap: 4px; }
-.rich-text { display: grid; gap: 0.35rem; color: #3f3832; line-height: 1.55; min-width: 0; }
-.rich-text span { font-size: inherit; color: inherit; }
-.rich-text p, .rte-body p { margin: 0; }
-.rich-text h2, .rte-body h2 { font-size: 1.35rem; margin: 0.2rem 0; }
-.rich-text h3, .rte-body h3 { font-size: 1.15rem; margin: 0.2rem 0; }
-.rich-text ul, .rich-text ol, .rte-body ul, .rte-body ol { margin: 0.2rem 0; padding-left: 1.3rem; }
+.expandable > p { white-space: pre-wrap; color: #3f3832; margin: 0; }
+/* Block flow (not grid): orphan inline nodes from the editor must stay on the same line. */
+.rich-text { display: block; color: #3f3832; line-height: 1.55; min-width: 0; overflow-wrap: anywhere; }
+.rich-text p { white-space: pre-wrap; }
+.rich-text span { color: inherit; }
+
+.rich-text p, .rte-body p { margin: 0.35rem 0; }
+.rich-text p:first-child, .rte-body p:first-child { margin-top: 0; }
+.rich-text p:last-child, .rte-body p:last-child { margin-bottom: 0; }
+.rich-text h2, .rte-body h2 { font-size: 1.35rem; margin: 0.55rem 0 0.25rem; }
+.rich-text h3, .rte-body h3 { font-size: 1.15rem; margin: 0.45rem 0 0.2rem; }
+.rich-text ul, .rich-text ol, .rte-body ul, .rte-body ol { margin: 0.35rem 0; padding-left: 1.3rem; }
+.rich-text li, .rte-body li { margin: 0.15rem 0; }
 .rich-text blockquote, .rte-body blockquote {
-  margin: 0.2rem 0;
+  margin: 0.35rem 0;
   padding: 2px 0 2px 12px;
   border-left: 3px solid var(--warm);
 }
@@ -250,6 +259,28 @@ textarea { resize: vertical; }
   background: #ffe4cc;
   border-radius: 4px;
   padding: 0 3px;
+}
+.rte-size {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  min-width: 64px;
+  border-radius: 8px;
+  padding: 0 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rte-size:hover { background: #fff; }
+.rte-size-label { pointer-events: none; font-size: 0.92rem; }
+.rte-size select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
 }
 .rte-surface { position: relative; }
 .rte-placeholder {

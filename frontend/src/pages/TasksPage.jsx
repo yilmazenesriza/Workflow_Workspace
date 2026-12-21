@@ -9,7 +9,7 @@ export default function TasksPage() {
   const [tasks, setTasks] = useState([])
   const [form, setForm] = useState(emptyTask)
   const [editing, setEditing] = useState(null)
-  const [status, setStatus] = useState('ALL')
+  const [status, setStatus] = useState('TODO')
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
   const [panel, setPanel] = useState('results')

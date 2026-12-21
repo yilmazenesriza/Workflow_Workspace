@@ -5,7 +5,7 @@ import { Banner, Empty, PageHeader } from '../components/ui'
 
 const groups = [
   ['skills', 'Beceriler'],
-  ['learning', 'Dersler'],
+  ['learning', 'Dersler/Kurslar'],
   ['tasks', 'Görevler'],
   ['jobs', 'Başvurular'],
   ['documents', 'Belgeler'],

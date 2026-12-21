@@ -17,12 +17,37 @@ const EditorSurface = memo(function EditorSurface({ editorRef, onInput, onPaste,
   )
 })
 
-const TAG = /<\/?(p|div|br|strong|b|em|i|u|s|strike|del|code|pre|span|ul|ol|li|h2|h3|a|blockquote|font)\b/i
+// Require a real tag end (`>`, `/`, or space before attrs). A lone `\b` false-positives on
+// plain-text placeholders like `<iç_port>` because `ç` is not an ASCII word char.
+const TAG = /<\/?(?:p|div|br|strong|b|em|i|u|s|strike|del|code|pre|span|ul|ol|li|h2|h3|a|blockquote|font)(?:\s|\/|>)/i
 const ALLOWED = new Set(['P', 'DIV', 'BR', 'STRONG', 'B', 'EM', 'I', 'U', 'S', 'STRIKE', 'DEL', 'CODE', 'PRE', 'SPAN', 'UL', 'OL', 'LI', 'H2', 'H3', 'A', 'BLOCKQUOTE'])
 const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'FORM', 'INPUT', 'BUTTON', 'TEXTAREA', 'SELECT'])
+const BLOCK = new Set(['P', 'DIV', 'H2', 'H3', 'UL', 'OL', 'PRE', 'BLOCKQUOTE'])
 
 function escapeText(text) {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+const FONT_SIZES = [
+  { label: 'Boyut', value: '' },
+  { label: '12', value: '12px' },
+  { label: '14', value: '14px' },
+  { label: '16', value: '16px' },
+  { label: '18', value: '18px' },
+  { label: '20', value: '20px' },
+  { label: '24', value: '24px' },
+  { label: '28', value: '28px' },
+  { label: '32', value: '32px' }
+]
+
+const FONT_SIZE_STEPS = {
+  '1': '10px',
+  '2': '12px',
+  '3': '14px',
+  '4': '16px',
+  '5': '20px',
+  '6': '24px',
+  '7': '32px'
 }
 
 function safeColor(value) {
@@ -32,6 +57,13 @@ function safeColor(value) {
   if (/^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\)$/i.test(color)) return color
   if (/^[a-z]{3,20}$/i.test(color)) return color
   return ''
+}
+
+function safeFontSize(value) {
+  if (!value) return ''
+  const size = value.trim().toLowerCase()
+  if (/^\d+(\.\d+)?(px|em|rem)$/.test(size)) return size
+  return FONT_SIZE_STEPS[size] || ''
 }
 
 function scrub(element) {
@@ -48,12 +80,14 @@ function scrub(element) {
   if (element.tagName === 'SPAN') {
     const color = safeColor(element.style.color)
     const background = safeColor(element.style.backgroundColor)
+    const fontSize = safeFontSize(element.style.fontSize)
     const weight = element.style.fontWeight
     const fontStyle = element.style.fontStyle
     const decoration = `${element.style.textDecorationLine} ${element.style.textDecoration}`
     ;[...element.attributes].forEach((attr) => element.removeAttribute(attr.name))
     if (color) element.style.color = color
     if (background) element.style.backgroundColor = background
+    if (fontSize) element.style.fontSize = fontSize
     if (weight === 'bold' || weight === '700') element.style.fontWeight = 'bold'
     if (fontStyle === 'italic') element.style.fontStyle = 'italic'
     const lines = []
@@ -80,7 +114,9 @@ function sanitizeNode(node) {
     if (child.tagName === 'FONT') {
       const span = node.ownerDocument.createElement('span')
       const color = safeColor(child.getAttribute('color') || child.style.color)
+      const fontSize = safeFontSize(child.style.fontSize) || FONT_SIZE_STEPS[child.getAttribute('size') || ''] || ''
       if (color) span.style.color = color
+      if (fontSize) span.style.fontSize = fontSize
       span.append(...child.childNodes)
       child.replaceWith(span)
       sanitizeNode(span)
@@ -96,6 +132,98 @@ function sanitizeNode(node) {
   })
 }
 
+function isEmptyBlock(node) {
+  if (node.nodeType !== Node.ELEMENT_NODE) return false
+  if (!['P', 'DIV'].includes(node.tagName)) return false
+  if (node.querySelector('img, pre, ul, ol, blockquote, table')) return false
+  const text = (node.textContent || '').replace(/\u00a0/g, ' ').trim()
+  return !text
+}
+
+function isInlineChild(node) {
+  if (node.nodeType === Node.TEXT_NODE) return true
+  if (node.nodeType !== Node.ELEMENT_NODE) return false
+  return !BLOCK.has(node.tagName) && node.tagName !== 'LI'
+}
+
+function isMergeableBlock(node) {
+  return node?.nodeType === Node.ELEMENT_NODE && (node.tagName === 'P' || node.tagName === 'DIV')
+}
+
+/**
+ * contentEditable + insertNode often splits a <p> and leaves orphan inline nodes
+ * (<code>, <strong>, text) between the pieces. Merge those runs back into the
+ * surrounding paragraph and drop edge / repeated empty paragraphs.
+ */
+function normalizeStructure(root) {
+  let guard = 0
+  while (guard < 500) {
+    guard += 1
+    const start = [...root.childNodes].find((node) => node.parentNode === root && isInlineChild(node))
+    if (!start) break
+
+    const run = []
+    for (let node = start; node && isInlineChild(node); node = node.nextSibling) run.push(node)
+    const meaningful = run.some((node) => (
+      node.nodeType !== Node.TEXT_NODE || node.textContent.replace(/\u00a0/g, ' ').trim()
+    ))
+    if (!meaningful) {
+      run.forEach((node) => node.remove())
+      continue
+    }
+
+    const prev = run[0].previousSibling
+    const next = run[run.length - 1].nextSibling
+    if (isMergeableBlock(prev)) {
+      run.forEach((node) => prev.appendChild(node))
+      if (isMergeableBlock(next) && prev.tagName === next.tagName) {
+        while (next.firstChild) prev.appendChild(next.firstChild)
+        next.remove()
+      }
+    } else if (isMergeableBlock(next)) {
+      const first = next.firstChild
+      run.forEach((node) => next.insertBefore(node, first))
+    } else {
+      const paragraph = root.ownerDocument.createElement('p')
+      run[0].before(paragraph)
+      run.forEach((node) => paragraph.appendChild(node))
+    }
+  }
+
+  // contentEditable often wraps lines in nested <div>s; unwrap empty shells and
+  // turn leaf divs into paragraphs so the read view matches the editor.
+  for (let unwrap = 0; unwrap < 200; unwrap += 1) {
+    const shell = [...root.querySelectorAll('div')].find((div) => {
+      if (div.querySelector('pre, ul, ol, blockquote, h2, h3')) return false
+      const kids = [...div.childNodes].filter((node) => !(
+        node.nodeType === Node.TEXT_NODE && !node.textContent.replace(/\u00a0/g, ' ').trim()
+      ))
+      return kids.length === 1 && kids[0].nodeType === Node.ELEMENT_NODE && kids[0].tagName === 'DIV'
+    })
+    if (!shell) break
+    shell.replaceWith(...shell.childNodes)
+  }
+  ;[...root.querySelectorAll('div')].forEach((div) => {
+    if (div.querySelector('pre, ul, ol, blockquote, div, h2, h3')) return
+    if (isEmptyBlock(div)) {
+      div.remove()
+      return
+    }
+    const paragraph = root.ownerDocument.createElement('p')
+    paragraph.append(...div.childNodes)
+    div.replaceWith(paragraph)
+  })
+
+  ;[...root.children].forEach((child) => {
+    if (isEmptyBlock(child)) child.remove()
+  })
+  if (!root.childNodes.length) {
+    const paragraph = root.ownerDocument.createElement('p')
+    paragraph.appendChild(root.ownerDocument.createElement('br'))
+    root.appendChild(paragraph)
+  }
+}
+
 export function sanitizeHtml(html) {
   if (!html) return ''
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html')
@@ -105,6 +233,7 @@ export function sanitizeHtml(html) {
   root.querySelectorAll('span').forEach((span) => {
     if (!span.textContent && !span.querySelector('br')) span.remove()
   })
+  normalizeStructure(root)
   return root.innerHTML
 }
 
@@ -220,15 +349,67 @@ export function RichEditor({ value, onChange, placeholder = 'Notunu buraya yaz' 
     emit()
   }
 
+  function applyFontSize(size) {
+    restoreSelection()
+    const selection = window.getSelection()
+    if (!selection?.rangeCount) return
+    const range = selection.getRangeAt(0)
+    const chosen = safeFontSize(size)
+    if (!chosen) return
+    if (range.collapsed) {
+      const span = document.createElement('span')
+      span.style.fontSize = chosen
+      span.appendChild(document.createTextNode('\u200b'))
+      range.insertNode(span)
+      const caret = document.createRange()
+      caret.selectNodeContents(span)
+      caret.collapse(false)
+      selection.removeAllRanges()
+      selection.addRange(caret)
+      savedRange.current = caret.cloneRange()
+      emit()
+      return
+    }
+    try {
+      const span = document.createElement('span')
+      span.style.fontSize = chosen
+      range.surroundContents(span)
+    } catch {
+      const span = document.createElement('span')
+      span.style.fontSize = chosen
+      span.appendChild(range.extractContents())
+      range.insertNode(span)
+      commitSanitized()
+      return
+    }
+    emit()
+  }
+
   function wrapCode() {
     restoreSelection()
     const selection = window.getSelection()
     if (!selection?.rangeCount) return
     const range = selection.getRangeAt(0)
     const code = document.createElement('code')
-    if (range.collapsed) code.textContent = 'kod'
-    else code.appendChild(range.extractContents())
-    range.insertNode(code)
+    let needsNormalize = false
+    if (range.collapsed) {
+      code.textContent = 'kod'
+      range.insertNode(code)
+    } else {
+      try {
+        range.surroundContents(code)
+      } catch {
+        // Partial element selection can split the parent block; normalize afterwards.
+        code.appendChild(range.extractContents())
+        range.insertNode(code)
+        needsNormalize = true
+      }
+    }
+    code.normalize()
+    if (needsNormalize) {
+      commitSanitized()
+      return
+    }
     const caret = document.createRange()
     caret.selectNodeContents(code)
     caret.collapse(false)
@@ -247,8 +428,8 @@ export function RichEditor({ value, onChange, placeholder = 'Notunu buraya yaz' 
     holder.appendChild(range.cloneContents())
     const escaped = escapeText(holder.textContent || '')
     range.deleteContents()
-    document.execCommand('insertHTML', false, `<pre><code>${escaped || '<br>'}</code></pre><p><br></p>`)
-    emit()
+    document.execCommand('insertHTML', false, `<pre><code>${escaped || '<br>'}</code></pre>`)
+    commitSanitized()
   }
 
   function addLink() {
@@ -274,16 +455,24 @@ export function RichEditor({ value, onChange, placeholder = 'Notunu buraya yaz' 
     emit()
   }
 
+  function commitSanitized() {
+    const editor = editorRef.current
+    if (!editor) return
+    const html = sanitizeHtml(editor.innerHTML)
+    if (editor.innerHTML !== html) editor.innerHTML = html
+    emit(html)
+  }
+
   handlers.current = {
     input: () => emit(),
     paste: onPaste,
-    blur: () => emit(sanitizeHtml(editorRef.current?.innerHTML || ''))
+    blur: () => commitSanitized()
   }
 
   return (
     <div className="rte">
       <div className="rte-bar" onMouseDown={(event) => {
-        if (event.target.closest('input')) return
+        if (event.target.closest('input, select')) return
         event.preventDefault()
       }}>
         <button type="button" className={marks.bold ? 'rte-btn active' : 'rte-btn'} title="Kalın" onClick={() => run('bold')}><b>B</b></button>
@@ -297,6 +486,23 @@ export function RichEditor({ value, onChange, placeholder = 'Notunu buraya yaz' 
         <label className="rte-color" title="Vurgu rengi">
           <span className="rte-mark">A</span>
           <input type="color" defaultValue="#ffe4cc" aria-label="Vurgu rengi" onChange={(event) => highlight(event.target.value)} />
+        </label>
+        <label className="rte-size" title="Yazı boyutu">
+          <span className="rte-size-label">A↕</span>
+          <select
+            aria-label="Yazı boyutu"
+            defaultValue=""
+            onMouseDown={(event) => event.stopPropagation()}
+            onChange={(event) => {
+              if (!event.target.value) return
+              applyFontSize(event.target.value)
+              event.target.value = ''
+            }}
+          >
+            {FONT_SIZES.map((size) => (
+              <option key={size.label} value={size.value}>{size.value ? size.label : 'Boyut'}</option>
+            ))}
+          </select>
         </label>
         <button type="button" className="rte-btn" title="Başlık" onClick={() => run('formatBlock', '<h2>')}>H</button>
         <button type="button" className="rte-btn" title="Normal paragraf" onClick={() => run('formatBlock', '<p>')}>¶</button>
