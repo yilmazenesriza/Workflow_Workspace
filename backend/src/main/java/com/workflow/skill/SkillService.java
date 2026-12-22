@@ -2,6 +2,7 @@ package com.workflow.skill;
 
 import com.workflow.common.ApiErrors;
 import com.workflow.config.CurrentUser;
+import com.workflow.note.NoteRepository;
 import com.workflow.user.UserAccount;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,13 +14,16 @@ import java.util.List;
 public class SkillService {
     private final SkillRepository skillRepository;
     private final LearningItemRepository learningItemRepository;
+    private final NoteRepository noteRepository;
     private final CurrentUser currentUser;
 
     public SkillService(SkillRepository skillRepository,
                         LearningItemRepository learningItemRepository,
+                        NoteRepository noteRepository,
                         CurrentUser currentUser) {
         this.skillRepository = skillRepository;
         this.learningItemRepository = learningItemRepository;
+        this.noteRepository = noteRepository;
         this.currentUser = currentUser;
     }
 
@@ -48,6 +52,7 @@ public class SkillService {
     public void deleteSkill(Long id) {
         Skill skill = ownedSkill(id);
         learningItemRepository.detachSkill(skill);
+        noteRepository.detachSkill(skill);
         skillRepository.delete(skill);
     }
 

@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -22,8 +23,8 @@ public class NoteController {
     }
 
     @GetMapping
-    List<NoteDtos.NoteResponse> list() {
-        return noteService.list();
+    List<NoteDtos.NoteResponse> list(@RequestParam(required = false) Long skillId) {
+        return noteService.list(skillId);
     }
 
     @PostMapping

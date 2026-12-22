@@ -28,7 +28,7 @@ Preparing a stronger CV usually means juggling skills to improve, courses in pro
 - Job applications with company, role, status pipeline, criteria, and notes
 - PDF document upload, rename, replace, download, and delete (files stored in the database)
 - Projects with an in-app file tree (text editing, binary download, folder upload)
-- Free-form rich-text notes with pagination
+- Free-form rich-text notes with optional skill links and pagination
 - Cross-workspace search and a dashboard of open work
 
 The UI language is Turkish; this README is English for GitHub discoverability.
@@ -85,7 +85,7 @@ The UI language is Turkish; this README is English for GitHub discoverability.
 - **Job applications:** CRUD with company, role, location, URL, status (`SAVED` → `APPLIED` → `INTERVIEW` → `OFFER` / `REJECTED`), applied date, criteria, and notes
 - **Documents:** PDF-only uploads (max 25 MB request size); rename, replace file, inline view or download, delete; binary content stored in PostgreSQL
 - **Projects:** Project CRUD; nested files and directories; create text files, upload files or folder trees, edit text in the browser, download binaries
-- **Notes:** Rich-text editor (bold, italic, colors, lists, code, links, font size); results paginated at 10 notes per page; client-side search over all notes then paginate matches
+- **Notes:** Rich-text editor (bold, italic, colors, lists, code, links, font size); optional skill link or unlinked notes; results paginated at 10 notes per page; client-side search over all notes then paginate matches
 - **Search:** Query length ≥ 2; up to 20 hits per entity group (skills, learning, tasks, jobs, documents, projects, project files, notes)
 - **Multi-tenancy:** All domain records are owned by the authenticated user
 
@@ -336,7 +336,7 @@ When `EXPOSE_RESET_TOKEN=true` and mail was not sent, `resetToken` may be a UUID
 | Learning | GET, POST, PUT, DELETE | `/api/learning`, `/api/learning/{id}` | Optional `?skillId=` on GET |
 | Tasks | GET, POST, PUT, DELETE | `/api/tasks`, `/api/tasks/{id}` | |
 | Jobs | GET, POST, PUT, DELETE | `/api/jobs`, `/api/jobs/{id}` | |
-| Notes | GET, POST, PUT, DELETE | `/api/notes`, `/api/notes/{id}` | Content may be HTML from the rich editor |
+| Notes | GET, POST, PUT, DELETE | `/api/notes`, `/api/notes/{id}` | Optional `skillId` on create/update; optional `?skillId=` on GET; content may be HTML from the rich editor |
 | Documents | GET, POST, PUT, DELETE | `/api/documents`… | Multipart PDF upload; see below |
 | Projects | GET, POST, PUT, DELETE | `/api/projects`… | Plus file sub-routes |
 

@@ -10,11 +10,12 @@ public final class NoteDtos {
     }
 
     public record NoteRequest(
+            Long skillId,
             @NotBlank(message = "Not başlığı gerekli") @Size(max = 180) String title,
             @Size(max = 100000, message = "Not çok uzun") String content
     ) {
     }
 
-    public record NoteResponse(Long id, String title, String content, Instant updatedAt) {
+    public record NoteResponse(Long id, Long skillId, String skillName, String title, String content, Instant updatedAt) {
     }
 }

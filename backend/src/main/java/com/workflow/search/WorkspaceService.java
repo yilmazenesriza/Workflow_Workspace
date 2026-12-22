@@ -125,7 +125,7 @@ public class WorkspaceService {
                 .map(item -> new SearchDtos.Hit("file", item.getProject().getId(), item.getProject().getName() + " / " + item.getName(), snippet(item.getContent()), "/projects"))
                 .toList();
         var notes = noteRepository.findByOwnerOrderByUpdatedAtDesc(owner).stream()
-                .filter(item -> matches(q, item.getTitle(), visibleText(item.getContent())))
+                .filter(item -> matches(q, item.getTitle(), visibleText(item.getContent()), item.getSkill() == null ? null : item.getSkill().getName()))
                 .limit(20)
                 .map(item -> new SearchDtos.Hit("note", item.getId(), item.getTitle(), snippet(visibleText(item.getContent())), "/notes"))
                 .toList();

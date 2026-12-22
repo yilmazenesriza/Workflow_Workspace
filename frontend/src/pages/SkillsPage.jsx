@@ -54,7 +54,7 @@ export default function SkillsPage() {
   }
 
   async function removeSkill() {
-    if (!selected || !window.confirm('Bu beceri silinsin mi? Bağlı dersler durur.')) return
+    if (!selected || !window.confirm('Bu beceri silinsin mi? Bağlı dersler ve notlar durur.')) return
     await api(`/api/skills/${selected.id}`, { method: 'DELETE' })
     setSelectedId(null)
     setSkillForm(emptySkill)

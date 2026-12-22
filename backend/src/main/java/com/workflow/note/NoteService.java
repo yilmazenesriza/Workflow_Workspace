@@ -2,6 +2,9 @@ package com.workflow.note;
 
 import com.workflow.common.ApiErrors;
 import com.workflow.config.CurrentUser;
+import com.workflow.skill.Skill;
+import com.workflow.skill.SkillRepository;
+import com.workflow.user.UserAccount;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -11,15 +14,19 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class NoteService {
     private final NoteRepository noteRepository;
+    private final SkillRepository skillRepository;
     private final CurrentUser currentUser;
 
-    public NoteService(NoteRepository noteRepository, CurrentUser currentUser) {
+    public NoteService(NoteRepository noteRepository, SkillRepository skillRepository, CurrentUser currentUser) {
         this.noteRepository = noteRepository;
+        this.skillRepository = skillRepository;
         this.currentUser = currentUser;
     }
 
-    public List<NoteDtos.NoteResponse> list() {
-        return noteRepository.findByOwnerOrderByUpdatedAtDesc(currentUser.require()).stream()
+    public List<NoteDtos.NoteResponse> list(Long skillId) {
+        UserAccount owner = currentUser.require();
+        return noteRepository.findByOwnerOrderByUpdatedAtDesc(owner).stream()
+                .filter(note -> skillId == null || (note.getSkill() != null && skillId.equals(note.getSkill().getId())))
                 .map(this::toResponse)
                 .toList();
     }
@@ -45,6 +52,11 @@ public class NoteService {
     }
 
     private void apply(Note note, NoteDtos.NoteRequest request) {
+        if (request.skillId() == null) {
+            note.setSkill(null);
+        } else {
+            note.setSkill(ownedSkill(request.skillId()));
+        }
         note.setTitle(request.title().trim());
         note.setContent(request.content() == null ? "" : request.content());
     }
@@ -54,7 +66,19 @@ public class NoteService {
                 .orElseThrow(() -> ApiErrors.notFound("Not bulunamadı"));
     }
 
+    private Skill ownedSkill(Long id) {
+        return skillRepository.findByIdAndOwner(id, currentUser.require())
+                .orElseThrow(() -> ApiErrors.notFound("Beceri bulunamadı"));
+    }
+
     private NoteDtos.NoteResponse toResponse(Note note) {
-        return new NoteDtos.NoteResponse(note.getId(), note.getTitle(), note.getContent(), note.getUpdatedAt());
+        Skill skill = note.getSkill();
+        return new NoteDtos.NoteResponse(
+                note.getId(),
+                skill == null ? null : skill.getId(),
+                skill == null ? null : skill.getName(),
+                note.getTitle(),
+                note.getContent(),
+                note.getUpdatedAt());
     }
 }
