@@ -11,7 +11,7 @@ import java.util.Optional;
 public interface DocumentRepository extends JpaRepository<StoredDocument, Long> {
     @Query("""
             select d.id as id, d.name as name, d.originalFilename as originalFilename,
-                   d.sizeBytes as sizeBytes, d.updatedAt as updatedAt
+                   d.contentType as contentType, d.sizeBytes as sizeBytes, d.updatedAt as updatedAt
             from StoredDocument d
             where d.owner = :owner
             order by d.updatedAt desc
@@ -24,6 +24,7 @@ public interface DocumentRepository extends JpaRepository<StoredDocument, Long> 
         Long getId();
         String getName();
         String getOriginalFilename();
+        String getContentType();
         long getSizeBytes();
         Instant getUpdatedAt();
     }

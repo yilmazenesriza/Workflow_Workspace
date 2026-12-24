@@ -56,7 +56,7 @@ public class DocumentController {
                 .build();
         return ResponseEntity.ok()
                 .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
-                .contentType(MediaType.APPLICATION_PDF)
+                .contentType(MediaType.parseMediaType(file.contentType()))
                 .body(file.data());
     }
 

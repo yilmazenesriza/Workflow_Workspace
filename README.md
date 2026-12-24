@@ -6,7 +6,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)](https://www.postgresql.org/)
 [![License](https://img.shields.io/badge/License-None-lightgrey)](#12-license)
 
-Personal learning and career workspace: track skills, courses, tasks, job applications, PDF documents, project files, and free-form notes. Each account’s data is isolated in PostgreSQL behind a JWT-secured Spring Boot API and a React SPA.
+Personal learning and career workspace: track skills, courses, tasks, job applications, PDF and image documents, project files, and free-form notes. Each account’s data is isolated in PostgreSQL behind a JWT-secured Spring Boot API and a React SPA.
 
 **Suggested GitHub description:** Personal workspace for skills, courses, tasks, job applications, documents, projects, and notes — Spring Boot + React + PostgreSQL.
 
@@ -26,7 +26,7 @@ Preparing a stronger CV usually means juggling skills to improve, courses in pro
 - Skills with a 0–100 level, plus linked courses/lessons with progress
 - Tasks with status, priority, due date, filters, and search
 - Job applications with company, role, status pipeline, criteria, and notes
-- PDF document upload, rename, replace, download, and delete (files stored in the database)
+- PDF and image document upload, rename, replace, download, and delete (files stored in the database)
 - Projects with an in-app file tree (text editing, binary download, folder upload)
 - Free-form rich-text notes with optional skill links and pagination
 - Cross-workspace search and a dashboard of open work
@@ -83,7 +83,7 @@ The UI language is Turkish; this README is English for GitHub discoverability.
 - **Courses / lessons (`Dersler/Kurslar`):** CRUD with optional skill link, source, URL, progress, and status (`NOT_STARTED`, `IN_PROGRESS`, `COMPLETED`)
 - **Tasks:** CRUD with status (`TODO`, `IN_PROGRESS`, `DONE`), priority (`LOW`, `MEDIUM`, `HIGH`), due date; results default filter is **Yapılacak** (`TODO`)
 - **Job applications:** CRUD with company, role, location, URL, status (`SAVED` → `APPLIED` → `INTERVIEW` → `OFFER` / `REJECTED`), applied date, criteria, and notes
-- **Documents:** PDF-only uploads (max 25 MB request size); rename, replace file, inline view or download, delete; binary content stored in PostgreSQL
+- **Documents:** PDF, JPG, PNG, GIF, and WEBP uploads (max 25 MB request size); rename, replace file, inline view or download, delete; binary content stored in PostgreSQL
 - **Projects:** Project CRUD; nested files and directories; create text files, upload files or folder trees, edit text in the browser, download binaries
 - **Notes:** Rich-text editor (bold, italic, colors, lists, code, links, font size); optional skill link or unlinked notes; results paginated at 10 notes per page; client-side search over all notes then paginate matches
 - **Search:** Query length ≥ 2; up to 20 hits per entity group (skills, learning, tasks, jobs, documents, projects, project files, notes)
@@ -141,7 +141,7 @@ Workflow_Project/
 │       │   ├── skill/           # Skills + learning items
 │       │   ├── task/
 │       │   ├── job/
-│       │   ├── document/        # PDF documents
+│       │   ├── document/        # PDF and image documents
 │       │   ├── project/         # Projects + project files
 │       │   ├── note/
 │       │   └── search/          # Dashboard + search
@@ -337,7 +337,7 @@ When `EXPOSE_RESET_TOKEN=true` and mail was not sent, `resetToken` may be a UUID
 | Tasks | GET, POST, PUT, DELETE | `/api/tasks`, `/api/tasks/{id}` | |
 | Jobs | GET, POST, PUT, DELETE | `/api/jobs`, `/api/jobs/{id}` | |
 | Notes | GET, POST, PUT, DELETE | `/api/notes`, `/api/notes/{id}` | Optional `skillId` on create/update; optional `?skillId=` on GET; content may be HTML from the rich editor |
-| Documents | GET, POST, PUT, DELETE | `/api/documents`… | Multipart PDF upload; see below |
+| Documents | GET, POST, PUT, DELETE | `/api/documents`… | Multipart PDF or image upload; see below |
 | Projects | GET, POST, PUT, DELETE | `/api/projects`… | Plus file sub-routes |
 
 **Example — create task**
@@ -356,7 +356,7 @@ Authorization: Bearer <jwt>
 }
 ```
 
-**Example — upload PDF**
+**Example — upload PDF or image**
 
 ```http
 POST /api/documents
@@ -370,8 +370,8 @@ file=<pdf bytes>
 | Method | Path | Description |
 | --- | --- | --- |
 | PUT | `/api/documents/{id}` | Rename (`{"name":"..."}`) |
-| PUT | `/api/documents/{id}/file` | Replace PDF (`file` part) |
-| GET | `/api/documents/{id}/file?download=false` | Inline or attachment PDF |
+| PUT | `/api/documents/{id}/file` | Replace PDF or image (`file` part) |
+| GET | `/api/documents/{id}/file?download=false` | Inline or attachment PDF or image |
 | DELETE | `/api/documents/{id}` | Delete |
 
 **Project files**
@@ -418,7 +418,7 @@ Captured from a local Docker run with sample account `screenshots@workflow.local
 | --- | --- |
 | ![Tasks](docs/screenshots/06-tasks.png) | ![Jobs](docs/screenshots/07-jobs.png) |
 
-| Documents (PDF) | Projects + file editor |
+| Documents (PDF and images) | Projects + file editor |
 | --- | --- |
 | ![Documents](docs/screenshots/08-documents.png) | ![Projects](docs/screenshots/09-projects.png) |
 

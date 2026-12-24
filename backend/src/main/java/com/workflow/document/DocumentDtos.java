@@ -14,6 +14,13 @@ public final class DocumentDtos {
     ) {
     }
 
-    public record DocumentResponse(Long id, String name, String originalFilename, long sizeBytes, Instant updatedAt) {
+    public record DocumentResponse(
+            Long id,
+            String name,
+            String originalFilename,
+            String contentType,
+            long sizeBytes,
+            Instant updatedAt
+    ) {
     }
 }

@@ -8,7 +8,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @Transactional(readOnly = true)
@@ -24,7 +23,12 @@ public class DocumentService {
     public List<DocumentDtos.DocumentResponse> list() {
         return documentRepository.findSummaries(currentUser.require()).stream()
                 .map(item -> new DocumentDtos.DocumentResponse(
-                        item.getId(), item.getName(), item.getOriginalFilename(), item.getSizeBytes(), item.getUpdatedAt()))
+                        item.getId(),
+                        item.getName(),
+                        item.getOriginalFilename(),
+                        item.getContentType(),
+                        item.getSizeBytes(),
+                        item.getUpdatedAt()))
                 .toList();
     }
 
@@ -52,13 +56,14 @@ public class DocumentService {
 
     public Download download(Long id) {
         StoredDocument document = owned(id);
-        String name = document.getName().toLowerCase(Locale.ROOT).endsWith(".pdf")
-                ? document.getName()
-                : document.getName() + ".pdf";
-        return new Download(name, document.getData());
+        String contentType = document.getContentType() == null || document.getContentType().isBlank()
+                ? "application/pdf"
+                : document.getContentType();
+        String name = DocumentFiles.downloadName(document.getName(), document.getOriginalFilename(), contentType);
+        return new Download(name, contentType, document.getData());
     }
 
-    public record Download(String filename, byte[] data) {
+    public record Download(String filename, String contentType, byte[] data) {
     }
 
     private StoredDocument owned(Long id) {
@@ -73,24 +78,19 @@ public class DocumentService {
 
     private void applyFile(StoredDocument document, String name, MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw ApiErrors.bad("PDF dosyası seç");
+            throw ApiErrors.bad("PDF veya resim dosyası seç");
         }
         String original = file.getOriginalFilename() == null ? "belge.pdf" : file.getOriginalFilename();
-        if (!original.toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-            throw ApiErrors.bad("Yalnızca PDF yüklenebilir");
-        }
         byte[] bytes;
         try {
             bytes = file.getBytes();
         } catch (IOException ex) {
             throw ApiErrors.bad("Dosya okunamadı");
         }
-        if (bytes.length < 5 || bytes[0] != '%' || bytes[1] != 'P' || bytes[2] != 'D' || bytes[3] != 'F') {
-            throw ApiErrors.bad("Dosya geçerli bir PDF değil");
-        }
+        DocumentFiles.Detected detected = DocumentFiles.detect(original, bytes);
         document.setName(cleanName(name == null || name.isBlank() ? stripExtension(original) : name));
         document.setOriginalFilename(original);
-        document.setContentType("application/pdf");
+        document.setContentType(detected.contentType());
         document.setSizeBytes(bytes.length);
         document.setData(bytes);
     }
@@ -100,6 +100,7 @@ public class DocumentService {
                 document.getId(),
                 document.getName(),
                 document.getOriginalFilename(),
+                document.getContentType(),
                 document.getSizeBytes(),
                 document.getUpdatedAt());
     }

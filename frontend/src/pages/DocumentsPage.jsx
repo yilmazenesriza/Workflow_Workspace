@@ -3,10 +3,31 @@ import { api, apiBlob } from '../api'
 import { Banner, Empty, Field, Modal, PageHeader, Tabs } from '../components/ui'
 import { formatWhen, includesText } from '../labels'
 
+const FILE_ACCEPT = 'application/pdf,.pdf,image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp'
+
 function sizeLabel(bytes) {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+function isImage(doc) {
+  return (doc.contentType || '').startsWith('image/')
+}
+
+function typeLabel(doc) {
+  return isImage(doc) ? 'Resim' : 'PDF'
+}
+
+function downloadName(doc) {
+  const original = doc.originalFilename || ''
+  const dot = original.lastIndexOf('.')
+  const extension = dot >= 0 ? original.slice(dot) : (isImage(doc) ? '.jpg' : '.pdf')
+  return doc.name.toLowerCase().endsWith(extension.toLowerCase()) ? doc.name : `${doc.name}${extension}`
+}
+
+function stripExtension(filename) {
+  return filename.replace(/\.(pdf|png|jpe?g|gif|webp)$/i, '')
 }
 
 export default function DocumentsPage() {
@@ -43,7 +64,7 @@ export default function DocumentsPage() {
     if (!file) return
     setError('')
     const form = new FormData()
-    form.append('name', name || file.name.replace(/\.pdf$/i, ''))
+    form.append('name', name || stripExtension(file.name))
     form.append('file', file)
     try {
       await api('/api/documents', { method: 'POST', form })
@@ -60,7 +81,11 @@ export default function DocumentsPage() {
   async function openPreview(doc) {
     const blob = await apiBlob(`/api/documents/${doc.id}/file`)
     if (preview?.url) URL.revokeObjectURL(preview.url)
-    setPreview({ name: doc.name, url: URL.createObjectURL(blob) })
+    setPreview({
+      name: doc.name,
+      url: URL.createObjectURL(blob),
+      image: isImage(doc) || (blob.type || '').startsWith('image/')
+    })
   }
 
   function openInNewTab() {
@@ -78,7 +103,7 @@ export default function DocumentsPage() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = doc.name.toLowerCase().endsWith('.pdf') ? doc.name : `${doc.name}.pdf`
+    link.download = downloadName(doc)
     link.click()
     URL.revokeObjectURL(url)
   }
@@ -110,32 +135,32 @@ export default function DocumentsPage() {
 
   return (
     <section>
-      <PageHeader title="Belgeler" subtitle="CV, sertifika ve diğer PDF dosyaların veritabanında durur." />
+      <PageHeader title="Belgeler" subtitle="CV, sertifika, PDF ve resim dosyaların veritabanında durur." />
       <Banner error={error} />
       <Tabs value={panel} onChange={setPanel} options={[['entry', 'Kayıt'], ['results', 'Sonuçlar']]} />
       {panel === 'entry' ? (
       <form className="card form-grid" onSubmit={upload}>
-        <h2>PDF yükle</h2>
+        <h2>Belge yükle</h2>
         <Field label="Ad"><input value={name} onChange={(event) => setName(event.target.value)} placeholder="Boşsa dosya adı kullanılır" /></Field>
-        <Field label="Dosya"><input type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] || null)} required /></Field>
+        <Field label="Dosya"><input type="file" accept={FILE_ACCEPT} onChange={(event) => setFile(event.target.files?.[0] || null)} required /></Field>
         <button className="btn primary" type="submit">Yükle</button>
       </form>
       ) : (
       <>
       <input className="search" placeholder="Belge ara" value={query} onChange={(event) => setQuery(event.target.value)} />
-      {visible.length === 0 ? <Empty>PDF yok.</Empty> : (
+      {visible.length === 0 ? <Empty>Belge yok.</Empty> : (
         <div className="cards">
           {visible.map((doc) => (
             <article key={doc.id} className="card">
               <h3>{doc.name}</h3>
-              <p className="muted">{doc.originalFilename} · {sizeLabel(doc.sizeBytes)} · {formatWhen(doc.updatedAt)}</p>
+              <p className="muted">{typeLabel(doc)} · {doc.originalFilename} · {sizeLabel(doc.sizeBytes)} · {formatWhen(doc.updatedAt)}</p>
               <div className="actions wrap">
                 <button className="btn ghost" type="button" onClick={() => openPreview(doc)}>Görüntüle</button>
                 <button className="btn ghost" type="button" onClick={() => download(doc)}>İndir</button>
                 <button className="btn ghost" type="button" onClick={() => setRename({ id: doc.id, name: doc.name })}>Adlandır</button>
                 <label className="btn ghost file-btn">
                   Güncelle
-                  <input type="file" accept="application/pdf,.pdf" onChange={(event) => replace(doc, event.target.files?.[0])} />
+                  <input type="file" accept={FILE_ACCEPT} onChange={(event) => replace(doc, event.target.files?.[0])} />
                 </label>
                 <button className="btn danger" type="button" onClick={() => remove(doc)}>Sil</button>
               </div>
@@ -150,7 +175,9 @@ export default function DocumentsPage() {
           <div className="actions">
             <button className="btn ghost" type="button" onClick={openInNewTab}>Yeni sekmede aç</button>
           </div>
-          <iframe className="pdf-frame" title={preview.name} src={preview.url} />
+          {preview.image
+            ? <img className="image-frame" alt={preview.name} src={preview.url} />
+            : <iframe className="pdf-frame" title={preview.name} src={preview.url} />}
         </Modal>
       ) : null}
       {rename ? (
