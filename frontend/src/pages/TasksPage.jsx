@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Banner, Empty, Field, PageHeader, Tabs } from '../components/ui'
+import { useDialog } from '../dialog'
 import { formatWhen, includesText, priorityLabel, taskStatus } from '../labels'
 
 const emptyTask = { title: '', description: '', status: 'TODO', priority: 'MEDIUM', dueDate: '' }
@@ -13,6 +14,7 @@ export default function TasksPage() {
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
   const [panel, setPanel] = useState('results')
+  const { confirm } = useDialog()
 
   async function load() {
     setTasks(await api('/api/tasks'))
@@ -55,7 +57,12 @@ export default function TasksPage() {
   }
 
   async function remove(id) {
-    if (!window.confirm('Görev silinsin mi?')) return
+    if (!await confirm({
+      title: 'Görevi sil',
+      message: 'Bu görev kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+      confirmLabel: 'Sil',
+      tone: 'danger'
+    })) return
     await api(`/api/tasks/${id}`, { method: 'DELETE' })
     await load()
   }

@@ -1,4 +1,5 @@
 import { forwardRef, memo, useEffect, useRef, useState } from 'react'
+import { useDialog } from '../dialog'
 
 const EditorSurface = memo(function EditorSurface({ editorRef, onInput, onPaste, onBlur }) {
   return (
@@ -267,6 +268,7 @@ function commandState(command) {
 }
 
 export function RichEditor({ value, onChange, placeholder = 'Notunu buraya yaz' }) {
+  const { prompt } = useDialog()
   const editorRef = useRef(null)
   const savedRange = useRef(null)
   const emitted = useRef(null)
@@ -432,9 +434,17 @@ export function RichEditor({ value, onChange, placeholder = 'Notunu buraya yaz' 
     commitSanitized()
   }
 
-  function addLink() {
+  async function addLink() {
     restoreSelection()
-    const entered = window.prompt('Bağlantı adresi. Kaldırmak için boş bırak.', 'https://')
+    const entered = await prompt({
+      title: 'Bağlantı ekle',
+      message: 'Adresi yaz. Bağlantıyı kaldırmak için alanı boş bırak.',
+      fieldLabel: 'Bağlantı adresi',
+      defaultValue: 'https://',
+      placeholder: 'https://',
+      confirmLabel: 'Uygula',
+      allowEmpty: true
+    })
     if (entered === null) return
     const url = entered.trim()
     if (!url) {

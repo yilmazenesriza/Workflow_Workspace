@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, apiBlob } from '../api'
 import { Banner, Empty, Field, Modal, PageHeader, Tabs } from '../components/ui'
+import { useDialog } from '../dialog'
 import { formatWhen, includesText } from '../labels'
 
 const FILE_ACCEPT = 'application/pdf,.pdf,image/jpeg,image/png,image/gif,image/webp,.jpg,.jpeg,.png,.gif,.webp'
@@ -40,6 +41,7 @@ export default function DocumentsPage() {
   const keptUrls = useRef(new Set())
   const [rename, setRename] = useState(null)
   const [panel, setPanel] = useState('results')
+  const { confirm } = useDialog()
 
   async function load() {
     setDocuments(await api('/api/documents'))
@@ -128,7 +130,12 @@ export default function DocumentsPage() {
   }
 
   async function remove(doc) {
-    if (!window.confirm('Belge silinsin mi?')) return
+    if (!await confirm({
+      title: 'Belgeyi sil',
+      message: `“${doc.name}” kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+      confirmLabel: 'Sil',
+      tone: 'danger'
+    })) return
     await api(`/api/documents/${doc.id}`, { method: 'DELETE' })
     await load()
   }
@@ -147,14 +154,16 @@ export default function DocumentsPage() {
       </form>
       ) : (
       <>
-      <input className="search" placeholder="Belge ara" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <input className="search doc-search" placeholder="Belge ara" value={query} onChange={(event) => setQuery(event.target.value)} />
       {visible.length === 0 ? <Empty>Belge yok.</Empty> : (
-        <div className="cards">
+        <div className="doc-grid">
           {visible.map((doc) => (
-            <article key={doc.id} className="card">
-              <h3>{doc.name}</h3>
-              <p className="muted">{typeLabel(doc)} · {doc.originalFilename} · {sizeLabel(doc.sizeBytes)} · {formatWhen(doc.updatedAt)}</p>
-              <div className="actions wrap">
+            <article key={doc.id} className="doc-card">
+              <span className="doc-kind">{typeLabel(doc)}</span>
+              <h3 title={doc.name}>{doc.name}</h3>
+              <p className="doc-file" title={doc.originalFilename}>{doc.originalFilename}</p>
+              <p className="doc-meta">{sizeLabel(doc.sizeBytes)} · {formatWhen(doc.updatedAt)}</p>
+              <div className="doc-actions">
                 <button className="btn ghost" type="button" onClick={() => openPreview(doc)}>Görüntüle</button>
                 <button className="btn ghost" type="button" onClick={() => download(doc)}>İndir</button>
                 <button className="btn ghost" type="button" onClick={() => setRename({ id: doc.id, name: doc.name })}>Adlandır</button>

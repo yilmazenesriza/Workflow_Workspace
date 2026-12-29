@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { RichEditor, plainText, sanitizeHtml, toEditorHtml } from '../components/RichText'
 import { Banner, Empty, ExpandableText, Field, PageHeader, Tabs } from '../components/ui'
+import { useDialog } from '../dialog'
 import { formatWhen, includesText } from '../labels'
 
 const PAGE_SIZE = 10
@@ -18,6 +19,7 @@ export default function NotesPage() {
   const [error, setError] = useState('')
   const [panel, setPanel] = useState('results')
   const [filterId, setFilterId] = useState(null)
+  const { confirm } = useDialog()
 
   async function load() {
     const [skillData, noteData] = await Promise.all([api('/api/skills'), api('/api/notes')])
@@ -97,7 +99,12 @@ export default function NotesPage() {
   }
 
   async function remove() {
-    if (!selected || !window.confirm('Not silinsin mi?')) return
+    if (!selected || !await confirm({
+      title: 'Notu sil',
+      message: `“${selected.title}” kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+      confirmLabel: 'Sil',
+      tone: 'danger'
+    })) return
     await api(`/api/notes/${selected.id}`, { method: 'DELETE' })
     resetForm()
     await load()

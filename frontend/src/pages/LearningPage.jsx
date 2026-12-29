@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { Banner, Empty, Field, PageHeader, Progress, Tabs } from '../components/ui'
+import { useDialog } from '../dialog'
 import { includesText, learningStatus } from '../labels'
 
 const emptyLesson = { title: '', source: '', url: '', progress: 0, status: 'NOT_STARTED', notes: '', skillId: '' }
@@ -14,6 +15,7 @@ export default function LearningPage() {
   const [error, setError] = useState('')
   const [panel, setPanel] = useState('results')
   const [filterId, setFilterId] = useState(null)
+  const { confirm } = useDialog()
 
   async function load() {
     const [skillData, lessonData] = await Promise.all([api('/api/skills'), api('/api/learning')])
@@ -74,7 +76,12 @@ export default function LearningPage() {
   }
 
   async function removeLesson(id) {
-    if (!window.confirm('Bu ders/kurs kaydı silinsin mi?')) return
+    if (!await confirm({
+      title: 'Kaydı sil',
+      message: 'Bu ders/kurs kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+      confirmLabel: 'Sil',
+      tone: 'danger'
+    })) return
     await api(`/api/learning/${id}`, { method: 'DELETE' })
     if (editingLesson === id) {
       setEditingLesson(null)
