@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Banner, Empty, ExpandableText, Field, PageHeader, Tabs } from '../components/ui'
+import { useDialog } from '../dialog'
 import { formatWhen, includesText, jobStatus } from '../labels'
 
 const emptyJob = { company: '', roleTitle: '', location: '', url: '', status: 'SAVED', appliedOn: '', criteria: '', notes: '' }
@@ -13,6 +14,7 @@ export default function JobsPage() {
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
   const [panel, setPanel] = useState('results')
+  const { confirm } = useDialog()
 
   async function load() {
     setJobs(await api('/api/jobs'))
@@ -68,7 +70,12 @@ export default function JobsPage() {
   }
 
   async function remove(id) {
-    if (!window.confirm('Başvuru silinsin mi?')) return
+    if (!await confirm({
+      title: 'Başvuruyu sil',
+      message: 'Bu başvuru kaydı kalıcı olarak silinecek. Bu işlem geri alınamaz.',
+      confirmLabel: 'Sil',
+      tone: 'danger'
+    })) return
     await api(`/api/jobs/${id}`, { method: 'DELETE' })
     await load()
   }

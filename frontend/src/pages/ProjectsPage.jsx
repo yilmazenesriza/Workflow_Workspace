@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, apiBlob } from '../api'
 import { Banner, Empty, Field, PageHeader } from '../components/ui'
+import { useDialog } from '../dialog'
 import { includesText, projectStatus } from '../labels'
 import { languageOf } from '../editor'
 
@@ -38,6 +39,7 @@ export default function ProjectsPage() {
   const [query, setQuery] = useState('')
   const [error, setError] = useState('')
   const [uploading, setUploading] = useState(false)
+  const { confirm, prompt } = useDialog()
 
   async function loadProjects() {
     setProjects(await api('/api/projects'))
@@ -55,7 +57,12 @@ export default function ProjectsPage() {
   const visible = projects.filter((project) => includesText(query, project.name, project.description))
 
   async function openProject(project) {
-    if (dirty && !window.confirm('Kaydedilmemiş değişiklik var. Devam edilsin mi?')) return
+    if (dirty && !await confirm({
+      title: 'Kaydedilmemiş değişiklik',
+      message: 'Kaydetmeden devam edersen bu dosyadaki değişiklikler kaybolur.',
+      confirmLabel: 'Devam et',
+      cancelLabel: 'Kal'
+    })) return
     setCurrentId(project.id)
     setProjectForm({ name: project.name, description: project.description || '', status: project.status })
     setSelected(null)
@@ -84,7 +91,12 @@ export default function ProjectsPage() {
   }
 
   async function removeProject() {
-    if (!current || !window.confirm('Proje ve dosyaları silinsin mi?')) return
+    if (!current || !await confirm({
+      title: 'Projeyi sil',
+      message: `“${current.name}” ve içindeki dosyalar kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+      confirmLabel: 'Sil',
+      tone: 'danger'
+    })) return
     await api(`/api/projects/${current.id}`, { method: 'DELETE' })
     setCurrentId(null)
     setFiles([])
@@ -93,8 +105,13 @@ export default function ProjectsPage() {
     await loadProjects()
   }
 
-  function chooseFile(file) {
-    if (dirty && selected && selected.id !== file.id && !window.confirm('Kaydedilmemiş değişiklik var. Devam edilsin mi?')) return
+  async function chooseFile(file) {
+    if (dirty && selected && selected.id !== file.id && !await confirm({
+      title: 'Kaydedilmemiş değişiklik',
+      message: 'Kaydetmeden başka dosyaya geçersen bu değişiklikler kaybolur.',
+      confirmLabel: 'Devam et',
+      cancelLabel: 'Kal'
+    })) return
     setSelected(file)
     setDraft(file.content || '')
     setDirty(false)
@@ -174,8 +191,14 @@ export default function ProjectsPage() {
 
   async function removeFile() {
     if (!current || !selected) return
-    const message = selected.directory ? 'Klasör ve içindeki dosyalar silinsin mi?' : 'Dosya silinsin mi?'
-    if (!window.confirm(message)) return
+    if (!await confirm({
+      title: selected.directory ? 'Klasörü sil' : 'Dosyayı sil',
+      message: selected.directory
+        ? `“${selected.name}” klasörü ve içindeki dosyalar kalıcı olarak silinecek.`
+        : `“${selected.name}” kalıcı olarak silinecek. Bu işlem geri alınamaz.`,
+      confirmLabel: 'Sil',
+      tone: 'danger'
+    })) return
     await api(`/api/projects/${current.id}/files/${selected.id}`, { method: 'DELETE' })
     setSelected(null)
     setDraft('')
@@ -184,7 +207,13 @@ export default function ProjectsPage() {
 
   async function renameFile() {
     if (!current || !selected) return
-    const name = window.prompt('Yeni ad', selected.name)
+    const name = await prompt({
+      title: 'Yeniden adlandır',
+      message: 'Dosya veya klasör için yeni adı yaz.',
+      fieldLabel: 'Yeni ad',
+      defaultValue: selected.name,
+      confirmLabel: 'Kaydet'
+    })
     if (!name) return
     const updated = await api(`/api/projects/${current.id}/files/${selected.id}`, {
       method: 'PUT',

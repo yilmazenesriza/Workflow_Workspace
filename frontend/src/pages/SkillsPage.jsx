@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { Banner, Empty, Field, Modal, PageHeader, Progress, Tabs } from '../components/ui'
+import { useDialog } from '../dialog'
 import { includesText } from '../labels'
 
 const emptySkill = { name: '', category: '', level: 40, notes: '' }
@@ -13,6 +14,7 @@ export default function SkillsPage() {
   const [error, setError] = useState('')
   const [panel, setPanel] = useState('results')
   const [noteSkill, setNoteSkill] = useState(null)
+  const { confirm } = useDialog()
 
   async function load() {
     setSkills(await api('/api/skills'))
@@ -54,7 +56,12 @@ export default function SkillsPage() {
   }
 
   async function removeSkill() {
-    if (!selected || !window.confirm('Bu beceri silinsin mi? Bağlı dersler ve notlar durur.')) return
+    if (!selected || !await confirm({
+      title: 'Beceriyi sil',
+      message: `“${selected.name}” silinecek. Bağlı dersler ve notlar durur.`,
+      confirmLabel: 'Sil',
+      tone: 'danger'
+    })) return
     await api(`/api/skills/${selected.id}`, { method: 'DELETE' })
     setSelectedId(null)
     setSkillForm(emptySkill)
